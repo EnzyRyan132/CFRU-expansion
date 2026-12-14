@@ -1,4 +1,5 @@
 #include "defines.h"
+#include <stddef.h>
 #include "defines_battle.h"
 #include "../include/battle_string_ids.h"
 #include "../include/event_data.h"
