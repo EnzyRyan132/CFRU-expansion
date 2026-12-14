@@ -1,0 +1,51 @@
+
+name: Build CFRU Expansion
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install ARM compiler
+        shell: pwsh
+        run: |
+          choco install gcc-arm-embedded -y
+          $gcc = Get-ChildItem "C:\Program Files*" -Filter arm-none-eabi-gcc.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (!$gcc) {
+            throw "ARM compiler not found"
+          }
+          New-Item -ItemType Directory -Force -Path "C:\devkitPro\devkitARM" | Out-Null
+          New-Item -ItemType Junction -Path "C:\devkitPro\devkitARM\bin" -Target $gcc.DirectoryName
+          "C:\devkitPro\devkitARM\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Check dependencies
+        shell: pwsh
+        run: |
+          python --version
+          arm-none-eabi-gcc --version
+          Get-ChildItem deps
+
+      - name: Compile CFRU
+        shell: pwsh
+        run: |
+          python scripts/build.py -j 4
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: CFRU-Expansion
+          path: build/
+          if-no-files-found: error
