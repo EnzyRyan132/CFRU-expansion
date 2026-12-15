@@ -1,3 +1,4 @@
+
 name: Build CFRU Expansion
 
 on:
@@ -68,6 +69,35 @@ jobs:
         shell: pwsh
         run: |
           python scripts/build.py -j 4
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "CFRU compilation failed"
+          }
+
+          if (!(Test-Path "build/linked.o")) {
+            throw "linked.o not found"
+          }
+
+      - name: Export ARM symbols
+        shell: pwsh
+        run: |
+          Write-Host "Exporting objdump symbols..."
+
+          arm-none-eabi-objdump -t build/linked.o | Set-Content -Encoding ascii build/objdump.txt
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "Objdump export failed"
+          }
+
+          Write-Host "Exporting nm symbols..."
+
+          arm-none-eabi-nm build/linked.o | Set-Content -Encoding ascii build/nm.txt
+
+          if ($LASTEXITCODE -ne 0) {
+            throw "NM export failed"
+          }
+
+          Write-Host "ARM symbols exported successfully!"
 
       - name: Upload build
         uses: actions/upload-artifact@v4
